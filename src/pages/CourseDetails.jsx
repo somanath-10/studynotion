@@ -55,7 +55,7 @@ function CourseDetails() {
   const [avgReviewCount, setAvgReviewCount] = useState(0);
   useEffect(() => {
     if (response) {
-      const count = GetAvgRating(response?.data?.courseDetails.ratingAndReviews);
+      const count = GetAvgRating(response?.data?.courseDetails.ratingAndreviews);
       setAvgReviewCount(count);
       console.log(count);
     }

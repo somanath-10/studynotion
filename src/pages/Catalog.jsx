@@ -61,7 +61,7 @@ useEffect(()=>{
             <div  className=" box-content bg-richblack-800 px-4 text-richblack-25">
             <div className="mx-auto flex min-h-[260px] max-w-maxContentTab flex-col justify-center gap-4 lg:max-w-maxContent ">
                 <p className="text-sm text-richblack-300">
-                    {`Home / Catlog /`}
+                    {`Home / Catalog / `}
                     <span className="text-yellow-25">
                         {catalogpageData?.data?.selectedCategory?.name}
                     </span>
@@ -105,17 +105,6 @@ useEffect(()=>{
                     <CourseSlider Courses={catalogpageData?.data?.differentCategory?.course}/>
                     </div>
     
-                    <div>
-                        {
-                            catalogpageData?.data?.differentCategory?.course.map((elem,index)=>(
-                                <div>
-                                    {
-                                        elem._id
-                                    }
-                                </div>
-                            ))
-                        }
-                    </div> 
                 </div>
     
                 {/* Section3 */}
