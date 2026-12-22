@@ -82,11 +82,11 @@ exports.categoryPageDetails = async (req, res) => {
       const selectedCategory = await Category.findById(categoryId)             
               .populate({
                 path: "course",
-                populate: {
-                  path: "instructor",
-              }
+                populate: [
+                  { path: "instructor" },
+                  { path: "ratingAndreviews", select: "rating" },
+                  ]
               
-                // populate: "ratingAndreviews",
               })
               .exec()
   
@@ -109,9 +109,10 @@ exports.categoryPageDetails = async (req, res) => {
       let differentCategory = await Category.findOne(categoriesExceptSelected[getRandomInt(categoriesExceptSelected.length)]._id)
                 .populate({
                   path: "course",
-                  populate: {
-                    path: "instructor",
-                },
+                  populate: [
+                    { path: "instructor" },
+                    { path: "ratingAndreviews", select: "rating" },
+                    ],
                 })
                 .exec()
         
@@ -119,9 +120,10 @@ exports.categoryPageDetails = async (req, res) => {
       const allCategories = await Category.find()
         .populate({
           path: "course",
-          populate: {
-            path: "instructor",
-        },})
+          populate: [
+            { path: "instructor" },
+            { path: "ratingAndreviews", select: "rating" },
+            ],})
         .exec()
         console.log("caregory data",allCategories)
 

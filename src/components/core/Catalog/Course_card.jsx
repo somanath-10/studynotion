@@ -1,14 +1,10 @@
-import React, { useEffect, useState } from 'react'
+import React from 'react'
 import { Link } from 'react-router-dom'
 import GetAvgRating from '../../../utils/avgRating'
 import RatingStars from '../../common/RatingStars'
 
 function Course_card({course,Height}) {
-    const [avgReviewCount,setAvgReviewCount] = useState(0);
-    useEffect(()=>{
-        const count = GetAvgRating(course.ratingAndreviews)
-    //    console.log("COUnt",count)
-    },[])
+    const avgRating = GetAvgRating(course?.ratingAndreviews);
   return (
     <div>
         <Link to={`/courses/${course._id}`}>
@@ -26,9 +22,9 @@ function Course_card({course,Height}) {
                         {course?.instructor?.lastName}
                     </p>
                     <div className="flex items-center gap-2">
-                        <span className="text-yellow-5">{course?.ratingAndreviews?.length % 5||0}</span>
-                        <RatingStars Review_Count={course?.ratingAndreviews?.length % 5}/>
-                        <span className="text-richblack-400">{course?.ratingAndreviews?.length}</span>
+                        <span className="text-yellow-5">{avgRating}</span>
+                        <RatingStars Review_Count={avgRating}/>
+                        <span className="text-richblack-400">({course?.ratingAndreviews?.length || 0})</span>
                     </div>
                     <p className="text-xl text-richblack-5">
                         RS. {course?.price}
