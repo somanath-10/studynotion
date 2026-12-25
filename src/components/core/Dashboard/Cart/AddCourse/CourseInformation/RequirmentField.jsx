@@ -1,20 +1,22 @@
 import React, { useEffect, useState } from 'react'
+import { useSelector } from "react-redux"
 
-function RequirmentField({name,label,register,errors,setValue,getValue}) {
+function RequirmentField({name,label,register,errors,setValue}) {
 
+    const { course, editCourse } = useSelector((state) => state.course)
     const [requirement, setRequirement] = useState("")
-    const [requirementsList, setRequirementsList] = useState([])
+    const [requirementsList, setRequirementsList] = useState(() => editCourse ? course.instructions ?? [] : [])
 
         useEffect(()=>{
             register(name)
-        },[])
+        },[name, register])
         useEffect(() => {
             setValue(name, requirementsList)
-          }, [requirementsList])                                                   //jab jab requirementlist update ho rhi hai tab we set that value;
+          }, [requirementsList, name, setValue])
         
           const handleAddRequirement = () => {
-            if(requirement) {
-              setRequirementsList([...requirementsList, requirement])
+            if (requirement.trim()) {
+              setRequirementsList([...requirementsList, requirement.trim()])
               setRequirement("")
             }
           }

@@ -1,139 +1,65 @@
-const Section=require('../models/Section');
-const Course=require("../models/Course");
-const SubSection=require("../models/SubSection");
+const Section = require("../models/Section");
+const Course = require("../models/Course");
+const SubSection = require("../models/SubSection");
+const CourseProgress = require("../models/CourseProgress");
+const { courseContent } = require("../utils/courseContent");
 
-exports.createSection=async(req,res)=>{
-    try{
-        const {sectionName,courseId}=req.body;
+const validName = (name) => typeof name === "string" && name.trim();
 
-        if(!sectionName||!courseId){
-            return res.status(400).json({
-                success:false,
-                message:'required section nam'
-            });
+exports.createSection = async (req, res) => {
+    const { sectionName, courseId } = req.body;
+    if (!validName(sectionName)) return res.status(400).json({ success: false, message: "Enter a section name" });
+
+    try {
+        const section = await Section.create({ sectionName: sectionName.trim() });
+        const updated = await Course.findOneAndUpdate({ _id: courseId, instructor: req.user.id },
+            { $addToSet: { courseContent: section._id } }, { new: true });
+        if (!updated) {
+            await Section.deleteOne({ _id: section._id });
+            return res.status(404).json({ success: false, message: "Course not found" });
         }
-        
-
-        const newSection=await Section.create({sectionName});
-
-        const updateCourse=await Course.findByIdAndUpdate(courseId,{
-            $push:{
-                courseContent:newSection._id,
-            }
-        },{new:true}).populate({path: "courseContent",populate: {path: "subSection",},}).exec(); 
-        
-        console.log("updated course----->",updateCourse);
-
-
-
-
-        return res.status(200).json({
-            success:true,
-            message:'created a section successfully',
-            updateCourse,
-        });
-
-
-
+        await updated.populate(courseContent(true));
+        return res.status(201).json({ success: true, updateCourse: updated });
+    } catch {
+        return res.status(500).json({ success: false, message: "Unable to add the section" });
     }
-    catch(error){
-        return res.status(400).json({
-            success:false,
-            message:'error in creating a section'
-        });
-    };
-}
+};
 
+exports.updateSection = async (req, res) => {
+    const { sectionName, sectionId, courseId } = req.body;
+    if (!validName(sectionName) || !sectionId) {
+        return res.status(400).json({ success: false, message: "Enter a section name and ID" });
+    }
 
+    try {
+        const updated = await Section.updateOne({ _id: sectionId }, { sectionName: sectionName.trim() });
+        if (!updated.matchedCount) return res.status(404).json({ success: false, message: "Section not found" });
+        const course = await Course.findById(courseId).populate(courseContent(true));
+        return res.json({ success: true, data: course });
+    } catch {
+        return res.status(500).json({ success: false, message: "Unable to update the section" });
+    }
+};
 
-exports.updateSection=async(req,res)=>{
-    try{
+exports.deleteSection = async (req, res) => {
+    const { sectionId, courseId } = req.body;
+    if (!sectionId) return res.status(400).json({ success: false, message: "Provide a section ID" });
 
-        const{sectionName,sectionId,courseId}=req.body;
-
-        if(!sectionId||!sectionName){
-            return res.status(400).json({
-                success:false,
-                message:"details required"
-            });
+    try {
+        const section = await Section.findById(sectionId);
+        if (section) {
+            const lessonIds = { $in: section.subSection };
+            await Promise.all([
+                SubSection.deleteMany({ _id: lessonIds }),
+                CourseProgress.updateMany({ courseID: courseId }, { $pull: { completedVideos: lessonIds } }),
+            ]);
+            await Section.deleteOne({ _id: sectionId });
         }
-        const updateSectionName=await Section.findByIdAndUpdate(sectionId,{
-            sectionName:sectionName
-        },{new:true});
-       const updatedCOurse =  await Course.findById(courseId).populate({path:"courseContent" , populate:{path:"subSection"} , }).exec();
-    
-
-
-        return res.status(200).json({
-            success:true,
-            message:"updated section",
-            data:updatedCOurse
-        });
-
+        const course = await Course.findOneAndUpdate({ _id: courseId, instructor: req.user.id },
+            { $pull: { courseContent: sectionId } }, { new: true }).populate(courseContent(true));
+        if (!course) return res.status(404).json({ success: false, message: "Course not found" });
+        return res.json({ success: true, data: course });
+    } catch {
+        return res.status(500).json({ success: false, message: "Unable to delete the section" });
     }
-    catch(error){
-        return res.status(400).json({
-            success:false,
-            message:"error in update section"
-        });
-    }
-}
-
-exports.deleteSection=async(req,res)=>{
-    try{
-
-        const {sectionId,courseId}=req.body;
-
-        if(!sectionId){
-            return res.status(400).json({
-                success:false,
-                message:" section is not created"
-            });
-        }
-
-        try{
-            await Course.findByIdAndUpdate(courseId,{
-                $pull:{
-                    courseContent:sectionId
-                }
-            })
-            const section=await Section.findById(sectionId);
-            await SubSection.deleteMany({_id:{$in:section.subSection}})
-            await Section.findByIdAndDelete(sectionId);
-
-        }
-        
-        catch(error){
-            return res.status(400).json({
-                success:false,
-                message:"error update course"
-            });
-            
-        }
-        //find the updated course and return 
-		const course = await Course.findById(courseId).populate({                               //here there is no use of const course , its only store updated course;
-			path:"courseContent",                                                               // if you also write without  "const course = " then it also work;
-			populate: {
-				path: "subSection"
-			}
-		})
-		.exec();
-
-        return res.status(200).json({
-            success:true,
-            message:"section deleted",
-            data:course,
-            
-        })
-        
-        
-
-
-    }
-    catch(error){
-        return res.status(400).json({
-            success:false,
-            message:"error in delete section"
-        });
-    }
-}
+};

@@ -1,65 +1,51 @@
-import { createSlice } from "@reduxjs/toolkit";
-import {toast} from "react-hot-toast";
+import { createSlice } from "@reduxjs/toolkit"
+import { toast } from "react-hot-toast"
+import { loadStoredValue } from "../utils/sessionStorage"
 
-const initialState = {
-    cart: localStorage.getItem("cart") ? JSON.parse(localStorage.getItem("cart")) : [],
-    total: localStorage.getItem("total") ? JSON.parse(localStorage.getItem("total")) : 0,
-    totalItems: localStorage.getItem("totalItems") ? JSON.parse(localStorage.getItem("totalItems")) : 0,
+const stored = loadStoredValue("cart", [])
+const cart = Array.isArray(stored) ? stored.filter((course) => typeof course?._id === "string" && Number.isFinite(Number(course.price))) : []
+const totalPrice = (courses) => courses.reduce((amount, course) => amount + Math.round(Number(course.price) * 100), 0) / 100
+
+const cartSlice = createSlice({
+  name: "cart",
+  initialState: { cart, totalItems: cart.length, total: totalPrice(cart) },
+  reducers: {
+    addCourse(state, { payload }) {
+      state.cart.push(payload)
+      state.totalItems = state.cart.length
+      state.total = totalPrice(state.cart)
+    },
+    removeCourses(state, { payload }) {
+      state.cart = state.cart.filter((course) => !payload.includes(course._id))
+      state.totalItems = state.cart.length
+      state.total = totalPrice(state.cart)
+    },
+    resetCart() {
+      return { cart: [], totalItems: 0, total: 0 }
+    },
+  },
+})
+
+const { addCourse, removeCourses, resetCart } = cartSlice.actions
+export { removeCourses, resetCart }
+
+export function addToCart(course) {
+  return (dispatch, getState) => {
+    if (getState().cart.cart.some((item) => item._id === course._id)) {
+      toast.error("Course already in the cart")
+      return
+    }
+    const { _id, courseName, thumbnail, category, price, ratingAndreviews } = course
+    dispatch(addCourse({ _id, courseName, thumbnail, category, price, ratingAndreviews }))
+    toast.success("Course added to cart")
   }
-const cartSlice=createSlice({
-    name:"cart",
-    initialState:initialState,
-    reducers: {
+}
 
-        addToCart: (state, action) => {
-          const course = action.payload
-          const index = state.cart.findIndex((item) => item._id === course._id)
-    
-          if(index >= 0){                                                  // If the course is already in the cart, do not modify the quantity
-            toast.error("Course already in cart")
-            return
-          }
-          
-          
-          state.cart.push(course)
-          state.totalItems++;                                                  // Update the total quantity and price
-          state.total += course.price;
-         
-          localStorage.setItem("cart", JSON.stringify(state.cart))             // Update to localstorage
-          localStorage.setItem("total", JSON.stringify(state.total))
-          localStorage.setItem("totalItems", JSON.stringify(state.totalItems))
-          
-          toast.success("Course added to cart")                                // show toast
-        },
-    
-        removeFromCart: (state, action) => {
-          const courseId = action.payload
-          const index = state.cart.findIndex((item) => item._id === courseId)
-    
-          if (index >= 0) {                                                     // If the course is found in the cart, remove it
-            state.totalItems--
-            state.total -= state.cart[index].price
-            state.cart.splice(index, 1)
-                                           
-            localStorage.setItem("cart", JSON.stringify(state.cart))             // Update to localstorage
-            localStorage.setItem("total", JSON.stringify(state.total))
-            localStorage.setItem("totalItems", JSON.stringify(state.totalItems))
-            
-            toast.success("Course removed from cart")                            // show toast  
-          }
-        },
-    
-        resetCart: (state) => {
-          state.cart = []
-          state.total = 0
-          state.totalItems = 0
-          
-          localStorage.removeItem("cart")                // Update to localstorage
-          localStorage.removeItem("total")
-          localStorage.removeItem("totalItems")
-        },
-      },
-});
+export function removeFromCart(courseId) {
+  return (dispatch) => {
+    dispatch(removeCourses([courseId]))
+    toast.success("Course removed from cart")
+  }
+}
 
-export const { addToCart, removeFromCart, resetCart } = cartSlice.actions
 export default cartSlice.reducer

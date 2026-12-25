@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import OTPInput from 'react-otp-input';
 import CTAButton from '../components/core/HomePage/Button'

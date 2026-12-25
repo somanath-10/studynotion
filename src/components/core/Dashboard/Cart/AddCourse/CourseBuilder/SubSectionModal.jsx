@@ -24,7 +24,7 @@ export default function SubSectionModal({modalData, setModalData, add = false, v
       setValue("lectureDesc", modalData.description)
       setValue("lectureVideo", modalData.videoUrl)
     }
-  }, [])
+  }, [view, edit, modalData, setValue])
 
   //detect whether form is updated or not
   const isFormUpdated = () => {
@@ -42,12 +42,9 @@ export default function SubSectionModal({modalData, setModalData, add = false, v
   // handle the editing of subsection
   const handleEditSubsection = async () => {
     const currentValues = getValues()
-    console.log("current Values---->",currentValues)
-    console.log("modalData--->",modalData)
     const formData = new FormData();
     formData.append("sectionId", modalData.sectionId)
-    console.log("sectionId---",modalData.sectionId);
-    formData.append("subSectionId", modalData._id)
+    formData.append("subsectionId", modalData._id)
 
     
     if(currentValues?.lectureTitle !== modalData.title) {
@@ -59,16 +56,15 @@ export default function SubSectionModal({modalData, setModalData, add = false, v
     if(currentValues.lectureVideo !== modalData.videoUrl) {
       formData.append("video", currentValues.lectureVideo)
     }
-    console.log("formdata---->",formData)
     setLoading(true)
-    const result = await updateSubSection({formData, token})
+    const result = await updateSubSection(formData, token)
     if(result) {
       // update the structure of course
       const updatedCourseContent = course.courseContent.map((section) =>  section._id === modalData.sectionId ? result : section )
       const updatedCourse = { ...course, courseContent: updatedCourseContent }
       dispatch(setCourse(updatedCourse))
+      setModalData(null)
     }
-    setModalData(null)
     setLoading(false)
   }
 
@@ -90,14 +86,13 @@ export default function SubSectionModal({modalData, setModalData, add = false, v
     formData.append("description", data.lectureDesc)
     formData.append("video", data.lectureVideo)
     setLoading(true)
-    console.log("Form data",formData)
     const result = await createSubSection(formData, token)
     if(result) {                                         // update the structure of course
       const updatedCourseContent = course.courseContent.map((section) => section._id === modalData ? result : section )
       const updatedCourse = { ...course, courseContent: updatedCourseContent }
       dispatch(setCourse(updatedCourse))
+      setModalData(null)
     }
-    setModalData(null)
     setLoading(false)
   }
 
@@ -119,7 +114,7 @@ export default function SubSectionModal({modalData, setModalData, add = false, v
         {/* Modal Form */}
         <form onSubmit={handleSubmit(onSubmit)}  className="space-y-8 px-8 py-10" >
                                                                                                               {/* Lecture Video Upload */}
-          <Upload name="lectureVideo"  label="Lecture Video" register={register} setValue={setValue}  errors={errors}  viewData={view ? modalData.videoUrl : null}  editData={edit ? modalData.videoUrl : null}  />            
+          <Upload name="lectureVideo" label="Lecture Video" video register={register} setValue={setValue} errors={errors} viewData={view ? modalData.videoUrl : null} editData={edit ? modalData.videoUrl : null} />
         
           <div className="flex flex-col space-y-2">                                                           {/* Lecture Title */}
             <label className="text-sm text-richblack-5" htmlFor="lectureTitle">

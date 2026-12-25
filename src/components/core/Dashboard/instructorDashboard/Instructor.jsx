@@ -6,30 +6,23 @@ import InstructorChart from './InstructorChart';
 import { Link } from 'react-router-dom';
 function Instructor() {
     const {token} = useSelector((state)=>state.auth);
-    const[loading,setLoading] = useState(false);
+    const[loading,setLoading] = useState(true);
     const[instructorData,setInstructorData] = useState(null);
     const [courses,setCourses] = useState([]);
     const {user} = useSelector((state)=>state.profile);
 
 
-useEffect(()=>{
-    const getCourseDataWithStats = async()=>{
-        const instructorData = await getInstructorData(token);
-
-        const result = await fetchInstructorCourses(token);
-
-        console.log(instructorData);
-        console.log("resukt",result)
-        if(instructorData.length){
-            setInstructorData(instructorData);
-        }
-
-        if(result){
-            setCourses(result);
-        }
-    }
-    getCourseDataWithStats();
-},[])
+    useEffect(() => {
+        let active = true;
+        setLoading(true);
+        Promise.all([getInstructorData(token), fetchInstructorCourses(token)]).then(([stats, courses]) => {
+            if (!active) return;
+            setInstructorData(stats);
+            setCourses(courses);
+            setLoading(false);
+        });
+        return () => { active = false; };
+    }, [token]);
 
     const totalAmount = instructorData?.reduce((acc,curr)=>acc+curr.totalAmountGenerated,0);
     const totalStudents = instructorData?.reduce((acc,curr)=>acc + curr.totalStudentsEnrolled,0);
@@ -72,11 +65,11 @@ useEffect(()=>{
                         </div>
                         <div>
                             <p className="text-lg text-richblack-200">Total Students</p>
-                            <p className="text-3xl font-semibold text-richblack-50">{totalStudents} </p>
+                            <p className="text-3xl font-semibold text-richblack-50">{totalStudents ?? 0} </p>
                         </div>
                         <div>
-                            <p className="text-lg text-richblack-200">Total Income</p>
-                            <p className="text-3xl font-semibold text-richblack-50"> Rs. {totalAmount} </p>
+                            <p className="text-lg text-richblack-200">Estimated income</p>
+                            <p className="text-3xl font-semibold text-richblack-50"> Rs. {totalAmount ?? 0} </p>
                         </div>
                     </div>
 
@@ -97,7 +90,7 @@ useEffect(()=>{
                             courses.slice(0,3).map((course,index)=>{
                                 return(
                                     <div key={index} className='md:w-1/3 w-[100%]'>
-                                        <img src={course.thumbnail} className="md:h-[40px] w-full rounded-md object-cover"/>
+                                        <img alt="" src={course.thumbnail} className="md:h-[40px] w-full rounded-md object-cover"/>
                                         <div className='mt-3 w-full'>
                                             <p className="text-sm font-medium text-richblack-50">{course.courseName}</p>
                                             <div className="mt-1 flex items-center space-x-2">

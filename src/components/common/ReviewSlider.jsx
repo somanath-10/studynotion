@@ -4,7 +4,7 @@ import 'swiper/css'
 import "swiper/css/free-mode"
 import "swiper/css/pagination"
 import "swiper/css/navigation"
-import {FreeMode,Navigation,Pagination} from 'swiper/modules'
+import {FreeMode,Pagination} from 'swiper/modules'
 import { Autoplay } from 'swiper/modules'
 import ReactStars from "react-rating-stars-component"
 import { apiConnector } from '../../services/apiconnector'
@@ -16,26 +16,24 @@ const{REVIEWS_DETAILS_API} = ratingsEndpoints;
 function ReviewSlider() {
     const[reviews,setReviews] = useState([]);
     const truncateWords = 15;
-    useEffect(()=>{
-        const fetchAllReviews = async()=>{
-            const response = await apiConnector("GET",REVIEWS_DETAILS_API);
-            console.log("Reviews",response);
-            const {data} = response;
-            if(data?.success){
-                setReviews(data?.data);
-            }
-            console.log("printing",reviews);
-        }
-
-        fetchAllReviews();
-    },[])
+    useEffect(() => {
+        let active = true;
+        apiConnector("GET", REVIEWS_DETAILS_API).then(({ data }) => {
+            if (active && data?.success) setReviews(data.data ?? []);
+        }).catch(() => {
+            if (active) setReviews([]);
+        });
+        return () => { active = false; };
+    }, []);
+    if (!reviews.length) return null;
   return (
     <div className=' text-white'>
         <div  className="my-[50px] h-[184px] max-w-maxContentTab lg:max-w-maxContent">
             <Swiper
-            slidesPerView={3}
+            slidesPerView={1}
+            breakpoints={{ 768: { slidesPerView: 3 } }}
             spaceBetween={25}
-            loop={true}
+            loop={reviews.length > 3}
             freeMode={true}
             autoplay={{
                 delay:2500,

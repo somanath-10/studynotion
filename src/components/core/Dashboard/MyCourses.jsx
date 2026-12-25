@@ -19,7 +19,7 @@ function MyCourses() {
         }
         fetchCourses();
         
-    },[])
+    },[token])
   return (
     <div className=' text-white'>
             <div className="mb-14 flex items-center justify-between">

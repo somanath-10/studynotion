@@ -3,71 +3,53 @@ import { toast } from "react-hot-toast"
 import { setLoading, setUser } from "../../slices/profileSlice"
 import { apiConnector } from "../apiconnector"
 import { profileEndpoints } from "../apis"
-import { logout } from "./authAPI"
 
 
 const { GET_USER_DETAILS_API, GET_USER_ENROLLED_COURSES_API, GET_INSTRUCTOR_DATA_API } = profileEndpoints
 
 
-export function getUserDetails(token, navigate) {
-  return async (dispatch) => {
-    const toastId = toast.loading("Loading...")
+export function getUserDetails(token) {
+  return async (dispatch, getState) => {
     dispatch(setLoading(true))
     try {
       const response = await apiConnector("GET", GET_USER_DETAILS_API, null, {Authorization: `Bearer ${token}`, })
-      console.log("GET_USER_DETAILS API RESPONSE............", response)
-
-      if(!response.data.success) {
-        throw new Error(response.data.message)
+      if (getState().auth.token === token && response.data.success) {
+        dispatch(setUser(response.data.data))
       }
-      const userImage = response.data.data.image ? response.data.data.image : `https://api.dicebear.com/5.x/initials/svg?seed=${response.data.data.firstName} ${response.data.data.lastName}`
-      dispatch(setUser({ ...response.data.data, image: userImage }))
     }
      catch (error) {
-      dispatch(logout(navigate))
-      console.log("GET_USER_DETAILS API ERROR............", error)
-      toast.error("Could Not Get User Details")
+      if (getState().auth.token === token && !getState().profile.user) {
+        toast.error("Could not load your profile")
+      }
+    } finally {
+      if (getState().auth.token === token) dispatch(setLoading(false))
     }
-    toast.dismiss(toastId)
-    dispatch(setLoading(false))
   }
 }
 
  
 export async function getUserEnrolledCourses(token) {
-  //const toastId = toast.loading("Loading...")
-  let result = []
   try {
-    console.log("BEFORE Calling BACKEND API FOR ENROLLED COURSES");
     const response = await apiConnector( "GET", GET_USER_ENROLLED_COURSES_API, null, {Authorization: `Bearer ${token}`,} )   
-    console.log("AFTER Calling BACKEND API FOR ENROLLED COURSES");
   
     if(!response.data.success) {
       throw new Error(response.data.message)
       }
-    result = response.data.data
+    return response.data.data
   } 
   catch(error) {
-    console.log("GET_USER_ENROLLED_COURSES_API API ERROR............", error)
-    toast.error("Could Not Get Enrolled Courses")
+    return null
   }
- // toast.dismiss(toastId)
-  return result
 }
 
 
 export async function getInstructorData(token) {
- // const toastId = toast.loading("Loading...")
-  let result = []
   try {
     const response = await apiConnector("GET", GET_INSTRUCTOR_DATA_API, null, {Authorization: `Bearer ${token}`,})
-    console.log("GET_INSTRUCTOR_DATA_API API RESPONSE............", response)
-    result = response.data.courses;
+    return response.data.courses ?? [];
   }
    catch (error) {
-    console.log("GET_INSTRUCTOR_DATA_API API ERROR............", error)
     toast.error("Could Not Get Instructor Data")
+    return []
   }
- // toast.dismiss(toastId)
-  return result
 }

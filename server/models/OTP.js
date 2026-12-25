@@ -15,27 +15,15 @@ const OTPSchema=new mongoose.Schema({
     },
     createdAt:{
         type:Date,
-        default:Date.now(),
+        default:Date.now,
         expires: 5*60,
     },
 
 });
 
-async function sendVerificationEmail(email,otp) {
-    try{
-        const mailResponse = await mailSender(email,"verification of email from study notion",emailTemplate(otp));
-        console.log("mail sent successfully",mailResponse)
-    }
-    catch(err){
-        console.log("error in otp mail sender otp.js")
-    }
-    
-}
-OTPSchema.pre("save",async function(next) {
-    
+OTPSchema.pre("save", async function () {
     if (this.isNew) {
-		await sendVerificationEmail(this.email, this.otp);
+		await mailSender(this.email, "StudyNotion email verification", emailTemplate(this.otp));
 	}
-    next();
 })
 module.exports=mongoose.model("OTP",OTPSchema);

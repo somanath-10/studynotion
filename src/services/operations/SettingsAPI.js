@@ -20,19 +20,20 @@ export function updateDisplayPicture(token, formData) {
                         Authorization: `Bearer ${token}`,
                       }
                     )
-      console.log("UPDATE_DISPLAY_PICTURE_API API RESPONSE............",  response )
          
       if(!response.data.success){
         throw new Error(response.data.message)
       }
       toast.success("Display Picture Updated Successfully")
       dispatch(setUser(response.data.data))
+      return true
     }
      catch(error) {
-      console.log("UPDATE_DISPLAY_PICTURE_API API ERROR............", error)
-      toast.error("Could Not Update Display Picture")
+      toast.error(error.response?.data?.message || "Could not update the picture")
+      return false
+    } finally {
+      toast.dismiss(toastId)
     }
-    toast.dismiss(toastId)
   }
 }
 
@@ -42,7 +43,6 @@ export function updateProfile(token, formData) {
     const toastId = toast.loading("Loading...")
     try {
       const response = await apiConnector("PUT", UPDATE_PROFILE_API, formData, { Authorization: `Bearer ${token}`, })
-      console.log("UPDATE_PROFILE_API API RESPONSE............", response)
 
       if(!response.data.success) {
         throw new Error(response.data.message)
@@ -55,8 +55,7 @@ export function updateProfile(token, formData) {
       toast.success("Profile Updated Successfully")
     } 
     catch (error) {
-      console.log("UPDATE_PROFILE_API API ERROR............", error)
-      toast.error("Could Not Update Profile")
+      toast.error(error.response?.data?.message || "Could not update the profile")
     }
     toast.dismiss(toastId)
   }
@@ -67,17 +66,18 @@ export async function changePassword(token, formData) {
   const toastId = toast.loading("Loading...")
   try {
     const response = await apiConnector("POST", CHANGE_PASSWORD_API, formData, { Authorization: `Bearer ${token}`, })
-    console.log("CHANGE_PASSWORD_API API RESPONSE............", response)
 
     if (!response.data.success) {
       throw new Error(response.data.message)
     }
-    toast.success("Password Changed Successfully")
+    toast.success(response.data.message || "Password changed")
+    return true
   } catch (error) {
-    console.log("CHANGE_PASSWORD_API API ERROR............", error)
-    toast.error(error.response.data.message)
+    toast.error(error.response?.data?.message || "Could not change your password")
+    return false
+  } finally {
+    toast.dismiss(toastId)
   }
-  toast.dismiss(toastId)
 }
 
 
@@ -86,7 +86,6 @@ export function deleteProfile(token, navigate) {
     const toastId = toast.loading("Loading...")
     try {
       const response = await apiConnector("DELETE", DELETE_PROFILE_API, null, {Authorization: `Bearer ${token}`, })
-      console.log("DELETE_PROFILE_API API RESPONSE............", response)
 
       if (!response.data.success) {
         throw new Error(response.data.message)
@@ -95,8 +94,7 @@ export function deleteProfile(token, navigate) {
       dispatch(logout(navigate))
     }
      catch (error) {
-      console.log("DELETE_PROFILE_API API ERROR............", error)
-      toast.error("Could Not Delete Profile")
+      toast.error(error.response?.data?.message || "Could not delete the account")
     }
     toast.dismiss(toastId)
   }

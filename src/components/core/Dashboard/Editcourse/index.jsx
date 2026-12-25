@@ -3,28 +3,31 @@ import RenderSteps from '../Cart/AddCourse/RenderSteps'
 import { useDispatch, useSelector } from 'react-redux'
 import { useParams } from 'react-router-dom';
 import { getFullDetailsOfCourse } from '../../../../services/operations/courseDetailsAPI';
-import { setCourse, setEditCourse } from '../../../../slices/courseSlice';
+import { resetCourseState, setCourse, setEditCourse } from '../../../../slices/courseSlice';
 function EditCourse() {
     const dispatch = useDispatch();
     const {courseId} = useParams();
     const {token} = useSelector((state)=>state.auth)
     const {course} = useSelector((state)=>state.course);
-    const [loading,setLoading] = useState(false);
+    const [loadedId, setLoadedId] = useState(null);
 
     useEffect(()=>{
+        let cancelled = false;
         const populateCourseDetails = async()=>{
-            setLoading(true);
+            dispatch(resetCourseState());
             const result = await getFullDetailsOfCourse(courseId,token)
+            if (cancelled) return;
             if(result?.courseDetails){
                 dispatch(setEditCourse(true))
                 dispatch(setCourse(result?.courseDetails))
             }
-            setLoading(false);
+            setLoadedId(courseId);
         }
         populateCourseDetails();
-    },[])
+        return () => { cancelled = true };
+    },[courseId, dispatch, token])
 
-    if(loading) {
+    if(loadedId !== courseId) {
         return (
           <div className="grid flex-1 place-items-center">
             <div className="spinner"></div>

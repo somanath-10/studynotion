@@ -1,109 +1,43 @@
-const jwt=require("jsonwebtoken")
+const jwt = require("jsonwebtoken");
+const User = require("../models/User");
 
-require("dotenv").config()
+exports.auth = async (req, res, next) => {
+    const token = req.get("Authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
+    const unauthorized = () => res.status(401).json({
+        success: false,
+        message: "Sign in to continue",
+    });
 
+    if (!token) return unauthorized();
 
-//auth
+    let session;
+    try {
+        session = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
+    } catch {
+        return unauthorized();
+    }
 
-exports.auth=async(req,res,next)=>{
-    try{
-
-        const token= req?.cookies?.token || req?.body?.token || req?.header("Authorization").replace("Bearer ", "");
-        if(!token){
-            return res.status(500).json({
-                success: false,
-                message: "token is missing"
-            });
-
+    try {
+        const user = await User.findById(session.id).select("accountType active +sessionVersion");
+        if (!user || user.active === false || (session.version ?? 0) !== (user.sessionVersion ?? 0)) {
+            return unauthorized();
         }
-        console.log("first")
-        try{
-            const decode=jwt.verify(token,process.env.JWT_SECRET)
-            req.user=decode
-        }
-        
-        catch(error){
-            console.log("Error : ", error);
-            return res.status(500).json({
-                success: false,
-                message: "Error jwt verification",
-            });
-
-        }
-
+        req.user = { id: user.id, role: user.accountType };
         next();
+    } catch {
+        return res.status(500).json({ success: false, message: "Unable to validate the session" });
     }
-    catch(error){
-        return res.status(500).json({
-			success: false,
-			message: "Error in auth",
-			error: error.message,
-		});
-    }
+};
 
-}
-
-exports.isStudent=async(req,res,next)=>{
-    try{
-
-        
-        if(req.user.role!=="Student"){
-            return res.status(500).json({
-                success: false,
-                message: "this is protected rout for students",
-                error: error.message,
-            });
+function requireRole(role) {
+    return (req, res, next) => {
+        if (req.user?.role !== role) {
+            return res.status(403).json({ success: false, message: "Access denied" });
         }
         next();
-
-    }
-    catch(error){
-        return res.status(500).json({
-			success: false,
-			message: "Error in isStudent auth",
-			error: error.message,
-		});
-    }
+    };
 }
 
-exports.isInstructor=async(req,res,next)=>{
-    try{        
-        if(req.user.role!=="Instructor"){
-            return res.status(500).json({
-                success: false,
-                message: "this is protected rout for Instructor",
-                error: error.message,
-            });
-        }
-
-        next();
-
-    }
-    catch(error){
-        return res.status(500).json({
-			success: false,
-			message: "Error in isInstructor auth",
-			error: error.message,
-		});
-    }
-}
-
-exports.isAdmin=async(req,res,next)=>{
-    try{    
-        if(req.user.role!=="Admin"){
-            return res.status(500).json({
-                success: false,
-                message: "this is protected route for admin",
-                error: error.message,
-            });
-        }
-        next();
-    }
-    catch(error){
-        return res.status(500).json({
-			success: false,
-			message: "Error in isAdmin auth",
-			error: error.message,
-		});
-    }
-}
+exports.isStudent = requireRole("Student");
+exports.isInstructor = requireRole("Instructor");
+exports.isAdmin = requireRole("Admin");

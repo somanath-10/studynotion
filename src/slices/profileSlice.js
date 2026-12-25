@@ -1,8 +1,11 @@
 import {createSlice} from '@reduxjs/toolkit'
+import { loadStoredValue } from "../utils/sessionStorage"
+
+const storedUser = loadStoredValue("user", null)
 
 const initialState={
 
-    user:localStorage.getItem("user") ? JSON.parse(localStorage.getItem("user")) : null,
+    user: storedUser && typeof storedUser._id === "string" ? storedUser : null,
     loading:false,
 
 
@@ -13,6 +16,12 @@ const profileSlice=createSlice({
     reducers:{
         setUser(state,value){
             state.user = value.payload;
+            if (!state.user) state.loading = false;
+        },
+        updateEnrolledCourseIds(state, action) {
+            if (state.user) {
+                state.user.courses = [...new Set([...(state.user.courses || []), ...action.payload])]
+            }
         },
         setLoading(state, value) {
             state.loading = value.payload;
@@ -20,6 +29,6 @@ const profileSlice=createSlice({
     },
 });
 
-export const {setUser,setLoading}=profileSlice.actions;
+export const {setUser,setLoading,updateEnrolledCourseIds}=profileSlice.actions;
 
 export default profileSlice.reducer;

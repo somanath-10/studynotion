@@ -22,6 +22,7 @@ const paymentOrderSchema=new mongoose.Schema({
         type:Number,
         required:true,
     },
+    paymentId: String,
     status:{
         type:String,
         enum:["created","paid"],

@@ -8,25 +8,31 @@ const router = express.Router()
 const { login, signUp, sendOTP, changePassword,} = require("../controllers/Auth")
 const { resetPasswordToken,  resetPassword,} = require("../controllers/ResetPassword")
 const { auth } = require("../middlewares/auth")
+const { rateLimit } = require("express-rate-limit")
+const authLimit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 20,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: { success: false, message: "Too many attempts. Please try again later." },
+})
 
 
 // ********************************************************************************************************
 //                                      Authentication routes                                             *
 // ********************************************************************************************************
-router.post("/login", login)                      // Route for user login
-router.post("/signup", signUp)                    // Route for user signup
-router.post("/sendotp", sendOTP)                  // Route for sending OTP to the user's email
-router.post("/changepassword", auth, changePassword)     // Route for Changing the password
+router.post("/login", authLimit, login)
+router.post("/signup", authLimit, signUp)
+router.post("/sendotp", authLimit, sendOTP)
+router.post("/changepassword", authLimit, auth, changePassword)
 
 
 
 // ********************************************************************************************************
 //                                      Reset Password                                                    *
 // ********************************************************************************************************
-router.post("/reset-password-token", resetPasswordToken)                 // Route for generating a reset password token
-router.post("/reset-password", resetPassword)                          // Route for resetting user's password after verification
+router.post("/reset-password-token", authLimit, resetPasswordToken)
+router.post("/reset-password", authLimit, resetPassword)
 
 
 module.exports = router
-
- 

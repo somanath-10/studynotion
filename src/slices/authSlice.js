@@ -1,10 +1,12 @@
 import { createSlice } from "@reduxjs/toolkit";
+import { loadStoredValue } from "../utils/sessionStorage";
 
+const storedToken = loadStoredValue("token", null);
 
 const initialState = {                               
   signupData: null,                                   
   loading: false,                                      
-  token: localStorage.getItem("token") ? JSON.parse(localStorage.getItem("token")) : null,
+  token: typeof storedToken === "string" ? storedToken : null,
 };
 
 

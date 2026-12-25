@@ -4,8 +4,11 @@ import { useNavigate } from 'react-router-dom'
 import IconBtn from '../../common/IconBtn';
 
 function Myprofile() {
-    const {user} = useSelector((state)=>state.profile)
+    const {user, loading} = useSelector((state)=>state.profile)
     const navigate = useNavigate();
+    if (!user) return <p role={loading ? "status" : "alert"} className="text-richblack-25">
+        {loading ? "Loading your profile…" : "Could not load your profile. Refresh to try again."}
+    </p>;
 
   return (
     <div className=' text-richblack-25'>

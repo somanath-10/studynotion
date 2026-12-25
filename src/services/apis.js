@@ -1,4 +1,8 @@
-const BASE_URL = "https://server-gj24.onrender.com/api/v1/auth"
+const fallback = process.env.NODE_ENV === "development"
+  ? "http://localhost:4000/api/v1/auth"
+  : "https://server-gj24.onrender.com/api/v1/auth"
+const configuredUrl = (process.env.REACT_APP_BASE_URL || fallback).replace(/\/+$/, "")
+const BASE_URL = configuredUrl.endsWith("/api/v1") ? configuredUrl + "/auth" : configuredUrl
 
 
 
@@ -32,7 +36,7 @@ export const endpoints = {
 
 // PROFILE ENDPOINTS
 export const profileEndpoints = {
-  GET_USER_DETAILS_API: BASE_URL + "/profile/getUserDetails",
+  GET_USER_DETAILS_API: BASE_URL + "/getUserDetails",
   GET_USER_ENROLLED_COURSES_API: BASE_URL + "/getEnrolledCourses",
   GET_INSTRUCTOR_DATA_API: BASE_URL + "/instructorDashboard",
 }
@@ -41,7 +45,6 @@ export const profileEndpoints = {
 export const studentEndpoints = {
   COURSE_PAYMENT_API: BASE_URL + "/capturePayment",
   COURSE_VERIFY_API: BASE_URL + "/verifyPayment",
-  SEND_PAYMENT_SUCCESS_EMAIL_API: BASE_URL + "/sendPaymentSuccessEmail",
 }
 
 // COURSE ENDPOINTS
@@ -80,7 +83,7 @@ export const catalogData = {
 }
 // CONTACT-US API
 export const contactusEndpoint = {
-  CONTACT_US_API: BASE_URL + "/reach/contact",
+  CONTACT_US_API: BASE_URL + "/contact",
 }
 
 // SETTINGS PAGE API
@@ -88,5 +91,5 @@ export const settingsEndpoints = {
   UPDATE_DISPLAY_PICTURE_API: BASE_URL + "/updateDisplayPicture",
   UPDATE_PROFILE_API: BASE_URL + "/updateProfile",
   CHANGE_PASSWORD_API: BASE_URL + "/changepassword",
-  DELETE_PROFILE_API: BASE_URL + "/profile/deleteProfile",
+  DELETE_PROFILE_API: BASE_URL + "/deleteProfile",
 }

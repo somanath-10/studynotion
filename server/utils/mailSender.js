@@ -1,30 +1,17 @@
-const nodemailer=require("nodemailer");
-require("dotenv").config();
+const nodemailer = require("nodemailer");
 
-const mailSender=async(email,title,body)=>{
-    try{
-        let transporter = nodemailer.createTransport({
-            host:process.env.MAIL_HOST,
-            auth:{
-                user:process.env.MAIL_USER,
-                pass:process.env.MAIL_PASS
-            }
-        })
-        let info=await transporter.sendMail({
-            from:'StudyNotion  || CodeHelp - by Somu',
-            to:`${email}`,
-            subject:`${title}`,
-            html:`${body}`
-
-        })
-        console.log(info)
-        return info
-
+let transporter;
+module.exports = (email, subject, html) => {
+    const { MAIL_HOST, MAIL_USER, MAIL_PASS } = process.env;
+    if (!MAIL_HOST || !MAIL_USER || !MAIL_PASS) {
+        return Promise.reject(new Error("Mail is not configured"));
     }
-    catch(err){
-        console.log("error in node mailer")
-
-    }
-
-}
-module.exports=mailSender
+    const port = Number(process.env.MAIL_PORT || 587);
+    transporter ??= nodemailer.createTransport({
+        host: MAIL_HOST,
+        port,
+        secure: port === 465,
+        auth: { user: MAIL_USER, pass: MAIL_PASS },
+    });
+    return transporter.sendMail({ from: { name: "StudyNotion", address: MAIL_USER }, to: email, subject, html });
+};

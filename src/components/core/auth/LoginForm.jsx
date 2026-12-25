@@ -1,14 +1,16 @@
 import { useState } from "react"
 import { AiOutlineEye, AiOutlineEyeInvisible } from "react-icons/ai"
-import { useDispatch } from "react-redux"
-import { Link, useNavigate } from "react-router-dom"
+import { useDispatch, useSelector } from "react-redux"
+import { Link, useLocation, useNavigate } from "react-router-dom"
 import { login } from "../../../services/operations/authAPI"
 
 
 function LoginForm(){
 
   const navigate = useNavigate()
+  const { state } = useLocation()
   const dispatch = useDispatch()
+  const { loading } = useSelector((state) => state.auth)
   const [formData, setFormData] = useState({email: "",  password: "" })
   const [showPassword, setShowPassword] = useState(false)
   const { email, password } = formData
@@ -21,7 +23,7 @@ function LoginForm(){
   
   function handleOnSubmit(e){
     e.preventDefault()
-    dispatch(login(email, password, navigate))
+    if (!loading) dispatch(login(email, password, navigate, state?.returnTo))
   }
 
 
@@ -46,7 +48,9 @@ function LoginForm(){
                 
         </label>
 
-        <button className='bg-yellow-50 rounded-[8px] font-medium text-richblack-900 px-[12px] py-[8px] mt-6'> Sign In </button>
+        <button type="submit" disabled={loading} className="mt-6 rounded-[8px] bg-yellow-50 px-[12px] py-[8px] font-medium text-richblack-900 disabled:opacity-50">
+          {loading ? "Signing in…" : "Sign In"}
+        </button>
     
     </form>
  

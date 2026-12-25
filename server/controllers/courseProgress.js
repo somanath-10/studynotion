@@ -1,44 +1,55 @@
-const mongoose = require("mongoose")
-const Section = require("../models/Section")
-const SubSection = require("../models/SubSection")
-const CourseProgress = require("../models/CourseProgress")
-const Course = require("../models/Course")
+const { createHash } = require("node:crypto");
+const { isObjectIdOrHexString, Types } = require("mongoose");
+const Course = require("../models/Course");
+const Section = require("../models/Section");
+const SubSection = require("../models/SubSection");
+const CourseProgress = require("../models/CourseProgress");
 
-exports.updateCourseProgress = async (req, res) => {
-
-  const { courseId, subsectionId } = req.body; 
-  const userId = req.user.id;
-
-  try {                                         // Check if the subsection is valid
-    const subsection = await SubSection.findById(subsectionId)
-    if(!subsection) {
-      return res.status(404).json({ error: "Invalid subsection" })
-    }
-
-    // Find the course progress document for the user and course
-    let courseProgress = await CourseProgress.findOne({courseID: courseId,  userId: userId, })
-      
-    
-    if(!courseProgress){                                                 // If course progress doesn't exist, create a new one
-      return res.status(404).json({
-        success: false,
-        message: "Course progress Does Not Exist",
-      })
-    } 
-    else {                                                                 // If course progress exists, check if the subsection is already completed
-      if(courseProgress.completedVideos.includes(subsectionId)) {
-        return res.status(400).json({ error: "Subsection already completed" })
-      }
-      courseProgress.completedVideos.push(subsectionId)                    // Push the subsection into the completedVideos array
-    } 
-
-    await courseProgress.save()                                           // Save the updated course progress
-
-    return res.status(200).json({ message: "Course progress updated" })
-  }
-   catch (error) {
-    console.error(error)
-    return res.status(500).json({ error: "Internal server error" })
-  }
+async function enrolledLecture(userId, courseId, subsectionId) {
+    const course = await Course.findOne({ _id: courseId, studentsEnrolled: userId }).select("courseContent");
+    if (!course) return false;
+    const section = await Section.exists({
+        _id: { $in: course.courseContent },
+        subSection: subsectionId,
+    });
+    return section && await SubSection.exists({ _id: subsectionId });
 }
 
+async function saveCourseProgress(userId, courseId, update) {
+    const filter = { courseID: courseId, userId };
+    const existing = await CourseProgress.findOne(filter).sort("_id").select("_id");
+    if (existing) {
+        await CourseProgress.updateOne({ _id: existing._id }, update);
+        return;
+    }
+
+    // Concurrent first completions use the same record.
+    const key = createHash("sha256").update(`${courseId.toLowerCase()}:${userId}`).digest("hex").slice(0, 24);
+    const idFilter = { _id: new Types.ObjectId(key), ...filter };
+    try {
+        await CourseProgress.updateOne(idFilter, update, { upsert: true });
+    } catch (error) {
+        if (error.code !== 11000) throw error;
+        const retried = await CourseProgress.updateOne(idFilter, update);
+        if (!retried.matchedCount) throw error;
+    }
+}
+
+exports.updateCourseProgress = async (req, res) => {
+    const { courseId, subsectionId } = req.body;
+    const userId = req.user.id;
+    if (![courseId, subsectionId].every(isObjectIdOrHexString)) {
+        return res.status(400).json({ success: false, message: "Provide valid course and lecture IDs" });
+    }
+
+    try {
+        if (!await enrolledLecture(userId, courseId, subsectionId)) {
+            return res.status(404).json({ success: false, message: "Lecture not found in your enrolled course" });
+        }
+
+        await saveCourseProgress(userId, courseId, { $addToSet: { completedVideos: subsectionId } });
+        return res.json({ success: true, message: "Lecture marked complete" });
+    } catch {
+        return res.status(500).json({ success: false, message: "Unable to save course progress" });
+    }
+};

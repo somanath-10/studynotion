@@ -1,246 +1,131 @@
-const User=require("../models/User");
-const OTP=require('../models/OTP');
-const otpGenerator=require("otp-generator")
-const bcrypt=require("bcrypt")
-const jwt=require("jsonwebtoken")
-const mailSender=require("../utils/mailSender");
-const Profile=require("../models/Profile");
-const {passwordUpdated}=require("../mail/templates/passwordUpdate");
+const User = require("../models/User");
+const OTP = require("../models/OTP");
+const Profile = require("../models/Profile");
+const bcrypt = require("bcrypt");
+const jwt = require("jsonwebtoken");
+const otpGenerator = require("otp-generator");
+const mailSender = require("../utils/mailSender");
+const { passwordUpdated } = require("../mail/templates/passwordUpdate");
+const { isEmail, isPassword, escapeHtml, findAccount } = require("../utils/account");
 
-exports.sendOTP=async(req,res)=>{
-    try{
-        const {email}=req.body;
-        const userexist = await User.findOne({email});
-    if(userexist){
-        return res.status(401).json({
-            success:false,
-            message:"user already exists"
-        })
+exports.sendOTP = async (req, res) => {
+    const { email } = req.body;
+    if (!isEmail(email)) {
+        return res.status(400).json({ success: false, message: "Enter a valid email address" });
     }
 
-    var otp=otpGenerator.generate(6,{
-        upperCaseAlphabets:false,
-        lowerCaseAlphabets:false,
-        specialChars:false
-    })
-    console.log("otp generated success fully",otp)
-    let result=await OTP.findOne({otp:otp});
-    while(result){
-         otp=otpGenerator.generate(6,{
-            upperCaseAlphabets:false,
-            lowerCaseAlphabets:false,
-            specialChars:false
+    try {
+        if (await findAccount(email)) {
+            return res.status(409).json({ success: false, message: "An account already uses this email" });
+        }
+
+        const otp = otpGenerator.generate(6, {
+            upperCaseAlphabets: false,
+            lowerCaseAlphabets: false,
+            specialChars: false,
         });
-        
+        await OTP.create({ email: email.trim().toLowerCase(), otp });
+        return res.json({ success: true, message: "Verification code sent" });
+    } catch {
+        return res.status(500).json({ success: false, message: "Unable to send the verification code" });
+    }
+};
 
+exports.signUp = async (req, res) => {
+    const { firstName, lastName, accountType, email, password, confirmpassword, contactNumber, otp } = req.body;
+    if (![firstName, lastName].every((name) => typeof name === "string" && name.trim()) ||
+        !["Student", "Instructor"].includes(accountType) || !isEmail(email) ||
+        !isPassword(password) || password !== confirmpassword || !/^\d{6}$/.test(String(otp))) {
+        return res.status(400).json({ success: false, message: "Check your signup details and verification code" });
     }
 
-
-    const otpPayload={email,otp};
-
-    const otpBody=await OTP.create(otpPayload);
-    console.log(otpBody);
-
-    return res.status(200).json({
-        success:true,
-        message:" otp sent successfully"
-    })
-
-    }
-    catch(err){
-        return res.status(403).json({
-            success:false,
-            message:"error in sendotp"
-        })
-    }
-
-}
-//signup
-
-exports.signUp=async(req,res)=>{
-    try{
-        const {firstName,lastName,accountType,email,password,confirmpassword,contactNumber,otp}=req.body;
-    if(!firstName||!lastName||!accountType||!email||!password||!confirmpassword||!confirmpassword||!otp){
-        return res.status(401).json({
-            success:false,
-            message:"all details required"
-        })
-    }
-    const checkmail=await User.findOne({email});
-    if(checkmail){
-        return res.status(400).json({
-            success:false,
-            message:"user already exists"
-        })
-
-    }
-    if(password!=confirmpassword){
-        return res.status(401).json({
-            success:false,
-            message:"password is not equals to confirm password"
-        })
-    }
-    const recentOTP=await OTP.find({email}).sort({createdAt:-1}).limit(1);
-    console.log(recentOTP);
-    let a=recentOTP[0].otp;
-    console.log("recent otp",a);
-
-    //validate
-    if((a).length==0){
-        return res.status(401).json({
-            success:false,
-            message:"error in recent otp length"
-        })
-    }
-    if(otp!=a){
-        return res.status(401).json({
-            success:false,
-            message:"error in otp not equals to recent otp"
-        })
-    }
-    
-
-    const hashedPassword=await bcrypt.hash(password,10);
-    let approved = "";
-		approved === "Instructor" ? (approved = false) : (approved = true);
-
-    const ProfileDetails=await Profile.create({
-        gender:null,
-        dataOfBirth:null,
-        about:null,
-        contactNumber:contactNumber
-    })
-    
-    console.log(ProfileDetails)
-    const user=await User.create({
-        firstName,
-        lastName,
-        email,
-        password:hashedPassword,
-        contactNumber,
-        accountType:accountType,
-        approved:approved,
-        additionalDetails:ProfileDetails._id,
-        image:`https://api.dicebear.com/5.x/initials/svg?seed=${firstName} ${lastName}`
-
-    })
-    console.log(user)
-    return res.status(200).json({
-        success:true,
-        message:"sign up success fully"
-    })
-    }
-    catch(err){
-        return res.status(401).json({
-            success:false,
-            message:"error in sign up"
-        })
-        
-    }
-
-}
-require("dotenv").config()
-//login
-
-exports.login=async(req,res)=>{
-    try{
-
-        const {email,password}=req.body
-        if(!email||!password){
-            return res.send(401).json({
-                success:false,
-                message:"details in login requiired"
-            })
+    let profile;
+    try {
+        const address = email.trim().toLowerCase();
+        if (await findAccount(email)) {
+            return res.status(409).json({ success: false, message: "An account already uses this email" });
         }
-        const user=await User.findOne({email}).populate("additionalDetails");
-        if(!user){
-            return res.status(401).json({
-                success:false,
-                message:"error in  login in"
-            })
+        const latest = await OTP.findOne({
+            email: address,
+            createdAt: { $gt: new Date(Date.now() - 5 * 60 * 1000) },
+        }).sort({ createdAt: -1, _id: -1 });
+        if (!latest || latest.otp !== String(otp)) {
+            return res.status(400).json({ success: false, message: "The verification code is incorrect or expired" });
         }
 
-        if(await bcrypt.compare(password,user.password)){
-            const payload={
-                email:user.email,
-                id:user._id,
-                role:user.accountType
-
-            }
-            const token=jwt.sign(payload,process.env.JWT_SECRET,{
-                expiresIn:"20h"
-            });
-            user.token=token,
-            user.password=undefined;
-        
-        const options={
-            expires:new Date(Date.now()+3*24*60*60*1000),
-            httpOnly:true,
+        const hashedPassword = await bcrypt.hash(password, 10);
+        profile = await Profile.create({ gender: null, dateOfBirth: null, about: null, contactNumber });
+        await User.create({
+            firstName,
+            lastName,
+            email: address,
+            password: hashedPassword,
+            accountType,
+            additionalDetails: profile._id,
+            image: `https://api.dicebear.com/5.x/initials/svg?seed=${encodeURIComponent(`${firstName} ${lastName}`)}`,
+        });
+    } catch (error) {
+        if (profile) {
+            await Profile.deleteOne({ _id: profile._id }).catch(() => console.error("Signup profile cleanup failed"));
         }
-        res.cookie("token",token,options).status(200).json({
-            success:true,
-            token,
-            user,
-            message:"cookie created successfully"
-        })
-    }else{
-        return res.status(401).json({
-            success:false,
-            message:"error in bcrypt comapre"
-        })
+        if (error.code === 11000) {
+            return res.status(409).json({ success: false, message: "An account already uses this email" });
+        }
+        return res.status(500).json({ success: false, message: "Unable to create the account" });
     }
+
+    await OTP.deleteMany({ email: email.trim().toLowerCase() })
+        .catch(() => console.error("Verification code cleanup failed"));
+    return res.status(201).json({ success: true, message: "Account created" });
+};
+
+exports.login = async (req, res) => {
+    const { email, password } = req.body;
+    if (!isEmail(email) || typeof password !== "string" || !password) {
+        return res.status(400).json({ success: false, message: "Enter your email and password" });
     }
-    catch(error){
-        return res.status(401).json({
-            success:false,
-            message:"error in login"
-        })
 
+    try {
+        const user = await findAccount(email).select("+password +sessionVersion").populate("additionalDetails");
+        if (!user || user.active === false || !(await bcrypt.compare(password, user.password))) {
+            return res.status(401).json({ success: false, message: "Invalid email or password" });
+        }
+        const token = jwt.sign({
+            id: user.id,
+            version: user.sessionVersion ?? 0,
+        }, process.env.JWT_SECRET, { expiresIn: "20h", algorithm: "HS256" });
+        const { password: _password, sessionVersion, ...profile } = user.toObject();
+        return res.json({ success: true, token, user: profile });
+    } catch {
+        return res.status(500).json({ success: false, message: "Unable to sign in" });
     }
-}
-
-//change pass
-
+};
 
 exports.changePassword = async (req, res) => {
-	try {
-		const userDetails = await User.findById(req.user.id);                         // Get user data from req.user
-		const { oldPassword, newPassword, confirmNewPassword } = req.body;            // Get old password, new password, and confirm new password from req.body
+    const { oldPassword, newPassword, confirmNewPassword } = req.body;
+    if (typeof oldPassword !== "string" || !isPassword(newPassword) || newPassword !== confirmNewPassword) {
+        return res.status(400).json({ success: false, message: "Enter the current password and matching new passwords" });
+    }
 
-		const isPasswordMatch = await bcrypt.compare(oldPassword, userDetails.password );                 // Validate old password
-			 
-		if(!isPasswordMatch) {                                  // If old password does not match, return a 401 (Unauthorized) error
-			return res.status(401).json({ success: false, message: "The password is incorrect" });	 
-		}
-
-		if(newPassword !== confirmNewPassword) {                             // Match new password and confirm new password
-            return res.status(401).json({ success: false, message: "The password and confirm password does not match" });	 
-		}
-			 
-		const encryptedPassword = await bcrypt.hash(newPassword, 10);             // Update password
-		const updatedUserDetails = await User.findByIdAndUpdate(req.user.id , { password: encryptedPassword } , { new: true });
-                    
-		 
-		try {                                                          // Send notification email , here passwordUpdated is template of email which is send to user;
-			const emailResponse = await mailSender(updatedUserDetails.email,passwordUpdated(updatedUserDetails.email, `Password updated successfully for ${updatedUserDetails.firstName} ${updatedUserDetails.lastName}`));
-			console.log("Email sent successfully:", emailResponse.response);
-		   } 
-        catch(error) {
-			return res.status(500).json({
-				success: false,
-				message: "Error occurred while sending email",
-				error: error.message,
-			});
-		}
-
-		return res.status(200).json({ success: true, message: "Password updated successfully" });         // Return success response 	 
-	 } 
-    catch(error) {
-		console.error("Error occurred while updating password:", error);
-		return res.status(500).json({
-			success: false,
-			message: "Error occurred while updating password",
-			error: error.message,
-		});
-	}
+    try {
+        const user = await User.findById(req.user.id).select("+password");
+        if (!user || !(await bcrypt.compare(oldPassword, user.password))) {
+            return res.status(400).json({ success: false, message: "The current password is incorrect" });
+        }
+        const password = await bcrypt.hash(newPassword, 10);
+        const updated = await User.updateOne({ _id: user.id, password: user.password }, {
+            $set: { password },
+            $unset: { token: 1, resetPasswordExpires: 1 },
+            $inc: { sessionVersion: 1 },
+        });
+        if (!updated.modifiedCount) {
+            return res.status(409).json({ success: false, message: "The password changed. Sign in again." });
+        }
+        const name = escapeHtml(`${user.firstName} ${user.lastName}`);
+        await mailSender(user.email, "Password updated", passwordUpdated(escapeHtml(user.email), `Password updated for ${name}`))
+            .catch(() => console.error("Password update notification failed"));
+        return res.json({ success: true, message: "Password updated. Sign in with the new password." });
+    } catch {
+        return res.status(500).json({ success: false, message: "Unable to update the password" });
+    }
 };

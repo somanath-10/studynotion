@@ -5,7 +5,6 @@ import { HiOutlineCurrencyRupee } from "react-icons/hi"
 import { useDispatch, useSelector } from "react-redux"
 import { addCourseDetails,   editCourseDetails, fetchCourseCategories,} from "../../../../../../services/operations/courseDetailsAPI"
 import { setCourse, setStep } from "../../../../../../slices/courseSlice"
-import { COURSE_STATUS } from "../../../../../../utils/constants"
 import Upload from "../Upload"
 import ChipInput from "./ChipInput"
 import RequirementsField from "./RequirmentField"
@@ -36,12 +35,16 @@ export default function CourseInformationForm(){
       setValue("coursePrice", course.price)
       setValue("courseTags", course.tag)
       setValue("courseBenefits", course.whatYouWillLearn)
-      setValue("courseCategory", course.category)
       setValue("courseRequirements", course.instructions)
       setValue("courseImage", course.thumbnail)
     }
     getCategories()
-  }, [])
+  }, [course, editCourse, setValue])
+  useEffect(() => {
+    if (editCourse && courseCategories.length) {
+      setValue("courseCategory", course.category?._id ?? course.category ?? "")
+    }
+  }, [course?.category, courseCategories, editCourse, setValue])
 
   const isFormUpdated = () => {
     const currentValues = getValues()
@@ -51,7 +54,7 @@ export default function CourseInformationForm(){
       currentValues.coursePrice !== course.price ||
       currentValues.courseTags.toString() !== course.tag.toString() ||
       currentValues.courseBenefits !== course.whatYouWillLearn ||
-      currentValues.courseCategory._id !== course.category._id ||
+      currentValues.courseCategory !== (course.category?._id ?? course.category) ||
       currentValues.courseRequirements.toString() !==
         course.instructions.toString() ||
       currentValues.courseImage !== course.thumbnail
@@ -63,7 +66,6 @@ export default function CourseInformationForm(){
 
   
   const onSubmit = async (data) => {    
-    console.log("Vkue of editciuraw",editCourse);             
     if(editCourse){
       if(isFormUpdated()) {
         const currentValues = getValues()
@@ -85,7 +87,7 @@ export default function CourseInformationForm(){
         if (currentValues.courseBenefits !== course.whatYouWillLearn) {
           formData.append("whatYouWillLearn", data.courseBenefits)
         }
-        if (currentValues.courseCategory._id !== course.category._id) {
+        if (currentValues.courseCategory !== (course.category?._id ?? course.category)) {
           formData.append("category", data.courseCategory)
         }
         if (
@@ -121,8 +123,6 @@ export default function CourseInformationForm(){
     formData.append("tag", JSON.stringify(data.courseTags))
     formData.append("whatYouWillLearn", data.courseBenefits)
     formData.append("category", data.courseCategory)
-    // formData.append("status", COURSE_STATUS.DRAFT)
-    console.log("Dssdsddf",data?.courseRequirements);
     formData.append("instructions", JSON.stringify(data.courseRequirements))
     formData.append("thumbnailImage", data.courseImage)
     setLoading(true)
@@ -157,7 +157,7 @@ export default function CourseInformationForm(){
       <div className="flex flex-col space-y-2">
         <label className="text-sm text-richblack-5" htmlFor="coursePrice">  Course Price <sup className="text-pink-200">*</sup> </label>
         <div className="relative">
-          <input id="coursePrice"  placeholder="Enter Course Price" className="form-style w-full !pl-12"
+          <input id="coursePrice" type="number" min="1" step="0.01" placeholder="Enter Course Price" className="form-style w-full !pl-12"
               {...register("coursePrice", {
                 required: true,
                 valueAsNumber: true,
@@ -209,7 +209,7 @@ export default function CourseInformationForm(){
       {/* Next Button */}
       <div className="flex justify-end gap-x-2">
         {editCourse && (
-            <button  onClick={() => dispatch(setStep(2))}  disabled={loading}
+            <button type="button" onClick={() => dispatch(setStep(2))} disabled={loading}
               className={`flex cursor-pointer items-center gap-x-2 rounded-md bg-richblack-300 py-[8px] px-[20px] font-semibold text-richblack-900`}
             >
               Continue Without Saving
@@ -218,7 +218,7 @@ export default function CourseInformationForm(){
         
       </div>
 
-      <button type='submit' className=" px-4 py-2 bg-yellow-100 rounded-md text-richblack-800">
+      <button type="submit" disabled={loading} className="px-4 py-2 bg-yellow-100 rounded-md text-richblack-800">
           save changes
         </button>
    

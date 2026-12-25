@@ -15,11 +15,13 @@ const userSchema=new mongoose.Schema({
     email:{
         type:String,
         required:true,
-        trim:true
+        trim:true,
+        unique:true,
     },
     password:{
         type:String,
-        required:true
+        required:true,
+        select:false,
 
     },
     accountType:{
@@ -53,10 +55,16 @@ const userSchema=new mongoose.Schema({
     },
     token:{
         type:String,
-
+        select:false,
     },
     resetPasswordExpires:{
-        type:Date
+        type:Date,
+        select:false,
+    },
+    sessionVersion:{
+        type:Number,
+        default:0,
+        select:false,
     },
     courseProgress:[
         {

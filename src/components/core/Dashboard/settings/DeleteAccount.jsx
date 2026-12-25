@@ -1,7 +1,9 @@
+import { useState } from "react"
 import { FiTrash2 } from "react-icons/fi"
 import { useDispatch, useSelector } from "react-redux"
 import { useNavigate } from "react-router-dom"
 import { deleteProfile } from "../../../../services/operations/SettingsAPI"
+import Confirmationmodel from "../../../common/Confirmationmodel"
 
 
 export default function DeleteAccount() {
@@ -9,12 +11,17 @@ export default function DeleteAccount() {
   const { token } = useSelector((state) => state.auth)
   const dispatch = useDispatch()
   const navigate = useNavigate()
+  const [confirming, setConfirming] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   async function handleDeleteAccount() {
+    if (deleting) return
+    setDeleting(true)
     try {
-      dispatch(deleteProfile(token, navigate))
-    } catch (error) {
-      console.log("ERROR MESSAGE - ", error.message)
+      await dispatch(deleteProfile(token, navigate))
+    } finally {
+      setDeleting(false)
+      setConfirming(false)
     }
   }
 
@@ -28,15 +35,22 @@ export default function DeleteAccount() {
         <div className="flex flex-col space-y-2">
           <h2 className="text-lg font-semibold text-richblack-5"> Delete Account </h2>
           <div className="w-3/5 text-pink-25">
-            <p>Would you like to delete account?</p>
-            <p> This account may contain Paid Courses. Deleting your account is permanent and will remove all the contain associated with it. </p>
+            <p>Deleting your account permanently removes your profile and access to enrolled courses.</p>
           </div>
-          <button  type="button"  className="w-fit cursor-pointer italic text-pink-300"  onClick={handleDeleteAccount} >
+          <button type="button" className="w-fit cursor-pointer italic text-pink-300" onClick={() => setConfirming(true)}>
             I want to delete my account.
           </button>
         </div>
      
       </div>
+      {confirming && <Confirmationmodel modalData={{
+        text1: "Delete your account?",
+        text2: "This permanently removes your profile and course access.",
+        btn1Text: deleting ? "Deleting…" : "Delete account",
+        btn2Text: "Cancel",
+        btn1Handler: handleDeleteAccount,
+        btn2Handler: () => { if (!deleting) setConfirming(false) },
+      }} />}
     </>
   
 

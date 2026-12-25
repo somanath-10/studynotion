@@ -16,14 +16,7 @@ export default function EditProfile() {
 
   const { register,  handleSubmit,  formState: { errors }, } = useForm()
 
-  const submitProfileForm = async (data) => {
-    try {
-      console.log("data",data);
-      dispatch(updateProfile(token, data))
-    } catch (error) {
-      console.log("ERROR MESSAGE - ", error.message)
-    }
-  }
+  const submitProfileForm = (data) => dispatch(updateProfile(token, data))
   
   return (
     <>
@@ -103,7 +96,7 @@ export default function EditProfile() {
         </div>
 
         <div className="flex justify-end gap-2">
-          <button onClick={() => {navigate("/dashboard/my-profile") }} className="cursor-pointer rounded-md bg-richblack-700 py-2 px-5 font-semibold text-richblack-50" >
+          <button type="button" onClick={() => navigate("/dashboard/my-profile")} className="cursor-pointer rounded-md bg-richblack-700 py-2 px-5 font-semibold text-richblack-50">
             Cancel
           </button>
           <IconBtn type="submit" text="Save" />

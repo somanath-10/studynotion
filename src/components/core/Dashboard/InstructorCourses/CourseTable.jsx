@@ -1,17 +1,15 @@
 import React, { useState } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
+import { useSelector } from 'react-redux'
 import { Table, Thead, Tbody, Tr, Th, Td  } from 'react-super-responsive-table';
 import { formattedDate } from '../../../../utils/dateFormatter';
 import Confirmationmodel from '../../../common/Confirmationmodel';
 import { deleteCourse, fetchInstructorCourses } from '../../../../services/operations/courseDetailsAPI';
-import { setCourse } from '../../../../slices/courseSlice';
 import 'react-super-responsive-table/dist/SuperResponsiveTableStyle.css';
 import {RiDeleteBin6Line} from 'react-icons/ri'
 import { useNavigate } from 'react-router-dom';
 
 function CourseTable({courses,setcourses}) {
     const {token} = useSelector((state)=>state.auth);
-    const dispatch = useDispatch();
     const [loading,setLoading]= useState(false)
     const [confirmationmodal,setconfirmationmodal] = useState(false);
     const navigate = useNavigate();
@@ -49,7 +47,7 @@ function CourseTable({courses,setcourses}) {
                             courses.map((course)=>(
                                 <Tr key={course._id} className='flex gap-x-10 border-b border-richblack-800 px-6 py-8'>
                                         <Td className='flex flex-1 gap-x-4'>
-                                            <img src={course?.thumbnail} className='h-[150px] w-[220px] rounded-lg object-cover'/>
+                                            <img src={course?.thumbnail} alt="" className='h-[150px] w-[220px] rounded-lg object-cover'/>
 
                                             <div className="flex flex-col justify-between">
                                                 <p className="text-lg font-semibold text-richblack-5">{course.courseName}</p>

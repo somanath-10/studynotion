@@ -1,4 +1,4 @@
-import React from 'react'
+import { Fragment } from 'react'
 import { useSelector } from 'react-redux'
 import { FaCheck } from 'react-icons/fa'
 import CourseInformation from './CourseInformation/CourseInformation'
@@ -29,7 +29,7 @@ function RenderSteps() {
         <div className="relative mb-2 flex w-full justify-center">
             {
                 steps.map((item)=>(
-                    <>
+                    <Fragment key={item.id}>
                         <div className={`grid cursor-default aspect-square w-[34px] place-items-center rounded-full border-[1px] ${step === item.id?"bg-yellow-900 border-yellow-50 text-yellow-50":"border-richblack-100 bg-richblack-800 text-richblack-300"}`}>
                             {
                                 step-1>=item.id ?(
@@ -47,7 +47,7 @@ function RenderSteps() {
                         </>
                          )}
                         
-                    </>
+                    </Fragment>
                 ))
             }
         </div>

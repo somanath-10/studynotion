@@ -3,21 +3,21 @@ import { MdClose } from "react-icons/md"
 import { useSelector } from "react-redux"
 
  
-export default function ChipInput({ label, name,  placeholder, register,  errors, setValue, getValues,}) {
+export default function ChipInput({ label, name, placeholder, register, errors, setValue }) {
  
   const { editCourse, course } = useSelector((state) => state.course)
   const [chips, setChips] = useState([])                     // Setting up state for managing chips array
 
   useEffect(() => {
     if(editCourse) {
-      setChips(course?.tag)
+      setChips(course?.tag ?? [])
     }
-    register(name, { required: true, validate: (value) => value.length > 0 })
-  }, [])
+    register(name, { required: true, validate: (value) => value?.length > 0 })
+  }, [editCourse, course?.tag, name, register])
 
   useEffect(() => {
     setValue(name, chips)
-  }, [chips])
+  }, [chips, name, setValue])
 
   // Function to handle user input when chips are added
   const handleKeyDown = (event) => {

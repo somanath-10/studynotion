@@ -1,83 +1,49 @@
 import { useEffect, useRef, useState } from "react"
-import { FiUpload } from "react-icons/fi"
 import { useDispatch, useSelector } from "react-redux"
 import { updateDisplayPicture } from "../../../../services/operations/SettingsAPI"
-import IconBtn from "../../../common/IconBtn"
-
 
 export default function ChangeProfilePicture() {
-
   const { token } = useSelector((state) => state.auth)
   const { user } = useSelector((state) => state.profile)
   const dispatch = useDispatch()
-
-  const [loading, setLoading] = useState(false)
-  const [imageFile, setImageFile] = useState(null)
-  const [previewSource, setPreviewSource] = useState(null)
-
-  const fileInputRef = useRef(null)
-
-  const handleClick = () => {
-    fileInputRef.current.click()
-  }
-
-  const handleFileChange = (e) => {
-    const file = e.target.files[0]
-    if(file){
-      setImageFile(file)
-      previewFile(file)
-    }
-  }
-
-  const previewFile = (file) => {
-    const reader = new FileReader()
-    reader.readAsDataURL(file)
-    reader.onloadend = () => {
-      setPreviewSource(reader.result)
-    }
-  }
-
-  const handleFileUpload = () => {
-    try {
-      console.log("uploading...")
-      setLoading(true)
-      const formData = new FormData()
-      formData.append("displayPicture", imageFile)
-      dispatch(updateDisplayPicture(token, formData)).then(() => {setLoading(false) })
-    } catch (error) {
-      console.log("ERROR MESSAGE - ", error.message)
-    }
-  }
+  const fileInput = useRef(null)
+  const [file, setFile] = useState(null)
+  const [preview, setPreview] = useState(null)
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    if(imageFile) {
-      previewFile(imageFile)
+    if (!file) return
+    const url = URL.createObjectURL(file)
+    setPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [file])
+
+  async function upload() {
+    setSaving(true)
+    try {
+      const data = new FormData()
+      data.append("displayPicture", file)
+      if (await dispatch(updateDisplayPicture(token, data))) {
+        setFile(null)
+        fileInput.current.value = ""
+      }
+    } finally {
+      setSaving(false)
     }
-  }, [imageFile])
-
-
+  }
 
   return (
-    <>
-      <div className="flex items-center justify-between rounded-md border-[1px] border-richblack-700 bg-richblack-800 p-8 px-12 text-richblack-5">
-        <div className="flex items-center gap-x-4">
-        
-          <img  src={previewSource || user?.image}  alt={`profile-${user?.firstName}`} className="aspect-square w-[78px] rounded-full object-cover" />
-          <div className="space-y-2">
-            <p>Change Profile Picture</p>
-            <div className="flex flex-row gap-3">
-              <input type="file"  ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/png, image/gif, image/jpeg" />
-              <button onClick={handleClick} disabled={loading} className="cursor-pointer rounded-md bg-richblack-700 py-2 px-5 font-semibold text-richblack-50" >
-                Select
-              </button>
-              <button onClick={handleFileUpload}>
-                upload
-              </button>
-            </div>
-          </div>
-        
+    <div className="flex items-center gap-4 rounded-md border border-richblack-700 bg-richblack-800 p-6 text-richblack-5">
+      <img src={file ? preview : user.image} alt="" className="aspect-square w-[78px] rounded-full object-cover" />
+      <div className="space-y-2">
+        <p>Change profile picture</p>
+        <div className="flex flex-wrap gap-3">
+          <input type="file" ref={fileInput} onChange={(event) => setFile(event.target.files[0] ?? null)}
+            className="hidden" accept="image/png,image/gif,image/jpeg,image/webp" />
+          <button type="button" disabled={saving} onClick={() => fileInput.current.click()} className="blackButton">Choose image</button>
+          <button type="button" disabled={!file || saving} onClick={upload} className="yellowButton disabled:opacity-50">{saving ? "Uploading…" : "Upload"}</button>
         </div>
       </div>
-    </>
-  
-)}
+    </div>
+  )
+}

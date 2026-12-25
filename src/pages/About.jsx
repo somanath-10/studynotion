@@ -1,15 +1,14 @@
 import React from 'react'
 import HighlightText from '../components/core/HomePage/HighlightText'
-import BannerImage from '../assets/Images/aboutus1.webp';
-import BannerImage1 from '../assets/Images/aboutus2.webp';
-import BannerImage2 from '../assets/Images/aboutus3.webp';
+import BannerImage1 from '../assets/Images/aboutus1.webp'
+import BannerImage2 from '../assets/Images/aboutus2.webp'
+import BannerImage3 from '../assets/Images/aboutus3.webp'
 import Quote from '../components/core/AboutPage/Quote';
 import FoundingStory from '../assets/Images/FoundingStory.png'
 import LearningGrid from '../components/core/AboutPage/LearningGrid';
 import ContactFormSection from '../components/core/AboutPage/ContactFormSection';
 import Footer from '../components/common/Footer';
 import ReviewSlider from '../components/common/ReviewSlider';
-import BannerImage3 from "../assets/Images/aboutus3.webp"
 import StatsComponenet from "../components/core/AboutPage/Stats"
 
 

@@ -1,5 +1,17 @@
 # Getting Started with Create React App
 
+StudyNotion runs a React web app and an Express API backed by MongoDB. With Node.js 22 installed, run the following commands from the project root.
+
+```sh
+npm ci
+npm ci --prefix server
+npm run dev
+```
+
+Before starting the app, create `server/.env` from `server/.env.example` and configure `DATABASE_URL` and `JWT_SECRET`. Set `FRONTEND_URL` to the browser's origin for password reset links. The development frontend defaults to `http://localhost:4000/api/v1/auth`. Set `REACT_APP_BASE_URL` to override the API URL.
+
+Run `npm run build` to verify the production bundle and `npm test -- --watchAll=false --runInBand` for the web tests. `npm test --prefix server` uses an isolated MongoDB database and simulates payment, email, and upload providers. Install `mongod` on your PATH or set `TEST_DATABASE_URL` to a development MongoDB server.
+
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
 
 ## Available Scripts

@@ -1,13 +1,5 @@
-export default function GetAvgRating(ratingArr) {
-    if(!ratingArr?.length) return 0
-    const totalReviewCount = ratingArr?.reduce((acc, curr) => {
-      acc += curr.rating
-      return acc
-    }, 0)
-  
-    const multiplier = Math.pow(10, 1)
-    const avgReviewCount =
-      Math.round((totalReviewCount / ratingArr?.length) * multiplier) / multiplier
-  
-    return avgReviewCount
-  }
+export default function GetAvgRating(reviews = []) {
+  const ratings = (reviews ?? []).map((review) => review?.rating).filter(Number.isFinite)
+  if (!ratings.length) return 0
+  return Math.round(ratings.reduce((total, rating) => total + rating, 0) * 10 / ratings.length) / 10
+}

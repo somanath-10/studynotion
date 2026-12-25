@@ -1,145 +1,66 @@
-const Category=require('../models/Category')
-function getRandomInt(max) {
-    return Math.floor(Math.random() * max)
-  }
+const { isObjectIdOrHexString } = require("mongoose");
+const Category = require("../models/Category");
+const Course = require("../models/Course");
+const { publicCourse, publicInstructor } = require("../utils/courseContent");
 
-exports.createCategory=async(req,res)=>{
-    try{
-        const {name,description}=req.body;
-
-        if(!name){
-            return res.status(400).json({
-                success: false,
-                message: "details of name and description needed",
-                error: error.message,
-            });
-        }
-        const CategoryDetails=await Category.create({
-            name:name,
-            description:description,
-        });
-        console.log(CategoryDetails);
-
-        return res.status(200).json({
-            success: true,
-            message: "tag created successfully",
-            data:CategoryDetails
-        });
-
-
-
-
-
+exports.createCategory = async (req, res) => {
+    const { name, description } = req.body;
+    if (typeof name !== "string" || !name.trim() || typeof description !== "string" || !description.trim()) {
+        return res.status(400).json({ success: false, message: "Enter a category name and description" });
     }
-    catch(error){
-        return res.status(500).json({
-            success: false,
-            message: "Error in createTag",
-            error: error.message,
-        });
-    }
-}
-
-
-exports.showAllCategories=async(req,res)=>{
-    try{
-        const getalltags=await Category.find({},{name:true,description:true});
-        if(!getalltags){
-        return res.status(400).json({
-            success: false,
-            message: "no tags are created",
-            error: error.message,
-        });
-    }
-    
-        return res.status(200).json({
-            success: true,
-            message: "all tags are created",
-            data:getalltags,
-         
-        });
-    
-
-    }
-    catch(error){
-        return res.status(500).json({
-            success: false,
-            message: "Error in getting all tags",
-            error: error.message,
-        });
-    }
-    
-
-}
-
-
-//categoryPageDetails 
-exports.categoryPageDetails = async (req, res) => {
     try {
-      const { categoryId } = req.body
-     
-        // Get courses for the specified category
-      const selectedCategory = await Category.findById(categoryId)             
-              .populate({
-                path: "course",
-                populate: [
-                  { path: "instructor" },
-                  { path: "ratingAndreviews", select: "rating" },
-                  ]
-              
-              })
-              .exec()
-  
-      // Handle the case when the category is not found
-      if(!selectedCategory) {
-               return res.status(404).json({ success: false, message: "Category not found" })
-      }
-
-       // Handle the case when there are no courses
-      if(selectedCategory.course.length === 0) {
-          return res.status(404).json({
-            success: false,
-            message: "No courses found for the selected category.",
-          })
-      }
-  
-      // Get courses for other categories
-      const categoriesExceptSelected = await Category.find({ _id: { $ne: categoryId }, })
-        
-      let differentCategory = await Category.findOne(categoriesExceptSelected[getRandomInt(categoriesExceptSelected.length)]._id)
-                .populate({
-                  path: "course",
-                  populate: [
-                    { path: "instructor" },
-                    { path: "ratingAndreviews", select: "rating" },
-                    ],
-                })
-                .exec()
-        
-      // Get top-selling courses across all categories
-      const allCategories = await Category.find()
-        .populate({
-          path: "course",
-          populate: [
-            { path: "instructor" },
-            { path: "ratingAndreviews", select: "rating" },
-            ],})
-        .exec()
-        console.log("caregory data",allCategories)
-
-      const allCourses = allCategories.flatMap((category) => category.course)
-      const mostSellingCourses = allCourses.sort((a, b) => b.sold - a.sold).slice(0, 10)
-          console.log("categiru",mostSellingCourses)
-      res.status(200).json({
-        success: true,
-        data: {selectedCategory, differentCategory, mostSellingCourses,}, 
-      })
-    } 
-    catch (error) {
-      return res.status(500).json({
-        success: false,
-        message: "Internal server error",
-        error: error.message,
-      })
+        const category = await Category.create({ name, description });
+        return res.status(201).json({ success: true, data: category });
+    } catch {
+        return res.status(500).json({ success: false, message: "Unable to create the category" });
     }
-  }
+};
+
+exports.showAllCategories = async (_req, res) => {
+    try {
+        const categories = await Category.find().select("name description").sort("name");
+        return res.json({ success: true, data: categories });
+    } catch {
+        return res.status(500).json({ success: false, message: "Unable to list categories" });
+    }
+};
+
+exports.categoryPageDetails = async (req, res) => {
+    const { categoryId } = req.body;
+    if (!isObjectIdOrHexString(categoryId)) {
+        return res.status(400).json({ success: false, message: "Invalid category ID" });
+    }
+    const catalogFields = "courseName thumbnail instructor ratingAndreviews price studentsEnrolled category createdAt";
+    try {
+        const [categories, courses] = await Promise.all([
+            Category.find().select("name description course").lean(),
+            Course.find(publicCourse).select(catalogFields).populate(publicInstructor)
+                .populate({ path: "ratingAndreviews", select: "rating" }).sort({ createdAt: -1 }).lean(),
+        ]);
+        const selected = categories.find((category) => String(category._id) === categoryId.toLowerCase());
+        if (!selected) return res.status(404).json({ success: false, message: "Category not found" });
+
+        const summaries = courses.map(({ studentsEnrolled, ...course }) => ({
+            ...course, enrollmentCount: studentsEnrolled?.length ?? 0,
+        }));
+        const browseCategory = (category) => {
+            const existing = new Set((category.course || []).map(String));
+            const course = summaries.filter((item) => item.category
+                ? String(item.category) === String(category._id)
+                : existing.has(String(item._id)));
+            return { ...category, course };
+        };
+        const recommended = categories.filter((category) => category !== selected)
+            .map(browseCategory).filter((category) => category.course.length);
+        return res.json({
+            success: true,
+            data: {
+                selectedCategory: browseCategory(selected),
+                differentCategory: recommended[Math.floor(Math.random() * recommended.length)] ?? null,
+                mostSellingCourses: [...summaries].sort((a, b) => b.enrollmentCount - a.enrollmentCount).slice(0, 10),
+            },
+        });
+    } catch {
+        return res.status(500).json({ success: false, message: "Unable to load the catalog" });
+    }
+};

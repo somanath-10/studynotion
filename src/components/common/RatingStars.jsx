@@ -10,7 +10,6 @@ function RatingStars({ Review_Count, Star_Size }){
   })
 
   useEffect(() => {
-    console.log("Review count",Review_Count)
     const wholeStars = Math.floor(Review_Count) || 0
     SetStarCount({
       full: wholeStars,

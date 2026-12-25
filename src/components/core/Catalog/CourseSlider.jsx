@@ -4,12 +4,12 @@ import 'swiper/css'
 import "swiper/css/free-mode"
 import "swiper/css/pagination"
 import "swiper/css/navigation"
-import {FreeMode,Navigation,Pagination} from 'swiper/modules'
+import {Navigation} from 'swiper/modules'
 import { Autoplay } from 'swiper/modules'
 
 
 
-import Course_card from './Course_card'
+import CourseCard from './Course_card'
 
 function CourseSlider({Courses}) {
   return (
@@ -19,26 +19,26 @@ function CourseSlider({Courses}) {
 
           Courses?.length ?(
             <Swiper
-  loop={true} 
-  slidesPerView={1}  // Correct this to slidesPerView
-  spaceBetween={200} 
-  modules={[Pagination, Autoplay,Navigation]}  // Include Autoplay in the modules
+  loop={Courses.length > 2}
+  slidesPerView={1}
+  spaceBetween={24}
+  modules={[Autoplay, Navigation]}
   className='mySwiper' 
   autoplay={{
     delay: 2800,
     disableOnInteraction: false,
   }}
-  navigation
+  navigation={Courses.length > 1}
   breakpoints={{
     1024:{slidesPerView:2}
   }}
 >
               {
-                Courses?.map((course,index)=>(
+                Courses.map((course)=>(
                 
-                  <SwiperSlide key={index}>
+                  <SwiperSlide key={course._id}>
                     
-                    <Course_card course={course} Height={"h-[250px]"}/>
+                    <CourseCard course={course} Height={"h-[250px]"}/>
       
                   </SwiperSlide>
                 ))

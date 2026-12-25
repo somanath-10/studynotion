@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import { toast } from "react-hot-toast"
 import { useForm } from 'react-hook-form'
 import { useSelector } from 'react-redux'
 import ReactStars from "react-rating-stars-component";
@@ -13,25 +13,20 @@ function CourseReviewModal({setReviewModal}) {
         register,
         handleSubmit,
         setValue,
-        formState:{errors},
-    } = useForm();
-
-
-    useEffect(()=>{
-        setValue('courseExperience',"");
-        setValue("courseRating",0);
-    },[])
+        formState:{errors, isSubmitting},
+    } = useForm({ defaultValues: { courseExperience: "", courseRating: 0 } });
 
     const onSubmit=async(data)=>{
 
-        await createRating({
+        if (!data.courseRating) return toast.error("Select a rating");
+        const saved = await createRating({
             courseId:courseEntireData._id,
             rating:data.courseRating,
             review:data.courseExperience
         },
     token
     )
-    setReviewModal(false)
+    if (saved) setReviewModal(false)
 
     }
 
@@ -52,7 +47,7 @@ function CourseReviewModal({setReviewModal}) {
             <div className='pt-6'>
                 <div 
            className="flex items-center justify-center gap-x-4">
-                    <img src={user?.image} className=' aspect-square w-[50px] rounded-full object-cover'/>
+                    <img src={user?.image} alt="" className='aspect-square w-[50px] rounded-full object-cover'/>
                     <div>
                         <p className="font-semibold text-richblack-5">{user?.firstName} {user?.lastName}</p>
                         <p className="text-sm text-richblack-5">Posting Public</p>
@@ -80,7 +75,7 @@ function CourseReviewModal({setReviewModal}) {
                         <textarea
                             id='courseExperience'
                             placeholder='Add your experience here'
-                            {...register("courseExperience",{required:true})}
+                            {...register("courseExperience",{required:true, maxLength: 2000})}
                             className='form-style min-h-[130px] w-full'
                         />
                         
@@ -95,10 +90,10 @@ function CourseReviewModal({setReviewModal}) {
 
 
                     <div className="mt-6 flex w-11/12 justify-end gap-x-2">
-              <button onClick={() => setReviewModal(false)}  className={`flex cursor-pointer items-center gap-x-2 rounded-md bg-richblack-300 py-[8px] px-[20px] font-semibold text-richblack-900`} >
+              <button type="button" onClick={() => setReviewModal(false)}  className={`flex cursor-pointer items-center gap-x-2 rounded-md bg-richblack-300 py-[8px] px-[20px] font-semibold text-richblack-900`} >
                 Cancel
               </button>
-              <IconBtn text="Save" />
+              <IconBtn type="submit" disabled={isSubmitting} text="Save" />
             </div>
 
 

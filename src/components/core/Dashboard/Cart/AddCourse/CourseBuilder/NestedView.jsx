@@ -25,10 +25,8 @@ function NestedView({handleChangeEditSectionName}) {
 
     const handleDeleteSection = async(sectionId)=>{
 
-           const result =  await deleteSection({
-                sectionId,courseId:course._id,token,
-    })
-    dispatch(setCourse(result))
+    const result = await deleteSection({ sectionId, courseId: course._id }, token)
+    if (result) dispatch(setCourse(result))
     setconfirmationmodal(null);
 
             
@@ -36,7 +34,7 @@ function NestedView({handleChangeEditSectionName}) {
 
     }
  const handleDeleteSubSection=async(subsectionId,sectionId)=>{
-    const result = await deleteSubSection({subsectionId,sectionId,token});
+    const result = await deleteSubSection({ subsectionId, sectionId }, token);
     if(result){
         const updatedCourseContent = course.courseContent.map((section) => section._id === sectionId ? result : section  )
         const updatedCourse = { ...course, courseContent: updatedCourseContent }
@@ -62,10 +60,10 @@ function NestedView({handleChangeEditSectionName}) {
                                 </div>
 
                                 <div className=' flex items-center gap-x-3'>
-                                    <button onClick={()=>handleChangeEditSectionName(section._id,section.sectionName)}>
+                                    <button type="button" aria-label={`Edit section ${section.sectionName}`} onClick={()=>handleChangeEditSectionName(section._id,section.sectionName)}>
                                         <MdModeEdit className="text-xl text-richblack-300"/>
                                     </button>
-                                    <button onClick={()=>{
+                                    <button type="button" aria-label={`Delete section ${section.sectionName}`} onClick={()=>{
                                         setconfirmationmodal({
                                             text1:"Delete this section",
                                             text2:"All the letures will be deletd in this section",
@@ -89,19 +87,19 @@ function NestedView({handleChangeEditSectionName}) {
                         <div className="px-6 pb-4">
                             {
                                 section.subSection.map((data)=>(
-                                    <div key={data._id} onClick={()=>setviewSubSection(data)} className=' flex items-center justify-between gap-x-3 border'>
+                                    <div key={data._id} className="flex items-center justify-between gap-x-3 border">
                                             <div className="flex items-center gap-x-3 py-2 ">
                                                 <RxDropdownMenu className="text-2xl text-richblack-50"/>
-                                                <p className="font-semibold text-richblack-50">{data.title}</p>
+                                                <button type="button" onClick={() => setviewSubSection(data)} className="font-semibold text-richblack-50">{data.title}</button>
                                             </div>
                                             <div onClick={(e)=>e.stopPropagation()}  className=' flex items-center gap-x-3'>
-                                                    <button onClick={()=>setEditsubsection({...data,sectionId:section._id})}>
+                                                    <button type="button" aria-label={`Edit lecture ${data.title}`} onClick={()=>setEditsubsection({...data,sectionId:section._id})}>
                                                         <MdModeEdit className="text-xl text-richblack-300" />
                                                     </button>
-                                                    <button onClick={()=>{
+                                                    <button type="button" aria-label={`Delete lecture ${data.title}`} onClick={()=>{
                                                         setconfirmationmodal({
-                                                            text1:"Delete this section",
-                                                            text2:"All the letures will be deletd in this section",
+                                                            text1:"Delete this lecture?",
+                                                            text2:"Students will lose access to this video.",
                                                             btn1Text:"Delete",
                                                             btn2Text:"Cancel",
                                                             btn1Handler:()=>handleDeleteSubSection(data._id,section._id),
@@ -119,8 +117,8 @@ function NestedView({handleChangeEditSectionName}) {
                                 ))
                                 
                             }
-                            <button onClick={()=>setAddSubSection(section._id)} className="mt-3 flex items-center gap-x-1 text-yellow-50">
-                                Add Leture
+                            <button type="button" onClick={()=>setAddSubSection(section._id)} className="mt-3 flex items-center gap-x-1 text-yellow-50">
+                                Add Lecture
                                 <IoMdAddCircleOutline className=' text-yellow-50'/>
 
                             </button>

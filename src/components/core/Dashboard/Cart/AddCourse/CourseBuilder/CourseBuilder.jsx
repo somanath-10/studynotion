@@ -15,7 +15,7 @@ function CourseBuilder() {
   const {course} = useSelector((state)=>state.course);
   const dispatch = useDispatch();
   const{token} = useSelector((state)=>state.auth);
-  const [loading,setLoading] = useState();
+  const [loading, setLoading] = useState(false);
 
 
     const handleChangeEditSectionName =(sectionId,sectionName)=>{
@@ -27,6 +27,7 @@ function CourseBuilder() {
       setValue("sectionName",sectionName);
     }
   const onSubmit =async (data)=>{
+    if (loading) return;
     setLoading(true);
     let result;
 
@@ -52,6 +53,7 @@ function CourseBuilder() {
       setEditSectionName(null);
       setValue("sectionName","")
     }
+    setLoading(false);
 
 
   }
@@ -105,7 +107,8 @@ function CourseBuilder() {
 
         <div className="flex items-end gap-x-4">
           <IconBtn
-          type='Submit'
+          type="submit"
+          disabled={loading}
           text={editSectionName?"Edit Section Name":"Create Section"}
           outline={true}
           customClasses={"text-white"}>
@@ -115,7 +118,7 @@ function CourseBuilder() {
 
           {
             editSectionName&&(
-              <button onClick={cancelEdit} className="text-sm text-richblack-300 underline">
+              <button type="button" disabled={loading} onClick={cancelEdit} className="text-sm text-richblack-300 underline">
                 Cancel Edit
               </button>
             )
@@ -137,6 +140,7 @@ function CourseBuilder() {
 
         <IconBtn
         text='Next'
+        disabled={loading}
         onclick={goToNext}
         />
 
